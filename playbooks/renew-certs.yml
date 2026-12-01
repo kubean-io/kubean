@@ -339,13 +339,13 @@
       block:
         - name: Restarting control plane pods [docker]
           shell: >-
-            {{ docker_path }} ps -af 'name=k8s_POD_(kube-apiserver|kube-controller-manager|kube-scheduler|etcd)-*' -q | \
+            {{ docker_path }} ps -af 'name=k8s_POD_(kube-apiserver|kube-controller-manager|kube-scheduler|etcd|kube-vip)-*' -q | \
               /usr/bin/xargs {{ docker_path }} rm -f
           when: container_manager ==  "docker"
 
         - name: Restarting control plane pods [crio/containerd]
           shell: >-
-            {{ crictl_path }} pods --namespace kube-system --name 'kube-scheduler-*|kube-controller-manager-*|kube-apiserver-*|etcd-*' -q | \
+            {{ crictl_path }} pods --namespace kube-system --name 'kube-scheduler-*|kube-controller-manager-*|kube-apiserver-*|etcd-*|kube-vip-*' -q | \
               /usr/bin/xargs {{ crictl_path }} rmp -f
           when: container_manager in ['crio', 'containerd']
 
