@@ -83,9 +83,9 @@ jobs:
         echo ">>>> Existing tags sample (first 30):"
         head -n 30 tags || true
         # 每条线的别名与其 ansible-core tag 由同一条 imagetools 命令发布，别名齐全即代表该线已发布完整。
-        # 旧布局用 -ansible9 而没有 -modern，会在这里自然判定为需要重建，顺带完成语义迁移。
+        # 旧布局（裸 tag 为 ansible9、现代线为 -modern）没有 -legacy，会在这里自然判定为需要重建，顺带完成语义迁移。
         if grep -Fxq "${commit_short_sha}" tags &&
-           grep -Fxq "${commit_short_sha}-modern" tags; then
+           grep -Fxq "${commit_short_sha}-legacy" tags; then
           echo ">>>> found both line aliases for: ${commit_short_sha}"
           late_img_dockerfile_commit=${{ needs.output-variable.outputs.dockerfile_commit }}
           prev_img_dockerfile_commit=$(skopeo inspect docker://ghcr.io/${{ inputs.REPO }}/kubespray:${commit_short_sha} | jq '.Labels."io.kubean.dockerfile-commit"' | tr -d '"')
@@ -122,7 +122,7 @@ jobs:
 
     - name: kubespray base image build
       if: ${{ steps.check.outputs.need_rebuild == 'true' }}
-      id: build-modern
+      id: build-default
       uses: docker/build-push-action@v7.4.0
       with:
         context: ./
@@ -135,20 +135,20 @@ jobs:
         provenance: false
         platforms: linux/amd64,linux/arm64
         outputs: type=image,name=ghcr.io/${{ inputs.REPO }}/kubespray,push-by-digest=true,name-canonical=true,push=true
-        cache-from: type=gha,scope=kubespray-modern
-        cache-to: type=gha,mode=max,scope=kubespray-modern
+        cache-from: type=gha,scope=kubespray-default
+        cache-to: type=gha,mode=max,scope=kubespray-default
 
-    - name: Publish kubespray modern tags
+    - name: Publish kubespray default tags
       if: ${{ steps.check.outputs.need_rebuild == 'true' }}
       env:
         IMAGE_REPO: ghcr.io/${{ inputs.REPO }}/kubespray
         IMAGE_TAG: ${{ needs.output-variable.outputs.image_tag_short_sha }}
-        IMAGE_DIGEST: ${{ steps.build-modern.outputs.digest }}
-      run: hack/publish-image-tags.sh "$IMAGE_REPO" "$IMAGE_DIGEST" "$IMAGE_TAG" "$IMAGE_TAG-modern"
+        IMAGE_DIGEST: ${{ steps.build-default.outputs.digest }}
+      run: hack/publish-image-tags.sh "$IMAGE_REPO" "$IMAGE_DIGEST" "$IMAGE_TAG" "$IMAGE_TAG"
 
-    - name: kubespray base image (Ansible 9) build
+    - name: kubespray base image (legacy, Ansible 9) build
       if: ${{ steps.check.outputs.need_rebuild == 'true' }}
-      id: build-ansible9
+      id: build-legacy
       uses: docker/build-push-action@v7.4.0
       with:
         context: ./
@@ -162,13 +162,13 @@ jobs:
         provenance: false
         platforms: linux/amd64,linux/arm64
         outputs: type=image,name=ghcr.io/${{ inputs.REPO }}/kubespray,push-by-digest=true,name-canonical=true,push=true
-        cache-from: type=gha,scope=kubespray-ansible9
-        cache-to: type=gha,mode=max,scope=kubespray-ansible9
+        cache-from: type=gha,scope=kubespray-legacy
+        cache-to: type=gha,mode=max,scope=kubespray-legacy
 
-    - name: Publish kubespray Ansible 9 tags
+    - name: Publish kubespray legacy tags
       if: ${{ steps.check.outputs.need_rebuild == 'true' }}
       env:
         IMAGE_REPO: ghcr.io/${{ inputs.REPO }}/kubespray
         IMAGE_TAG: ${{ needs.output-variable.outputs.image_tag_short_sha }}
-        IMAGE_DIGEST: ${{ steps.build-ansible9.outputs.digest }}
-      run: hack/publish-image-tags.sh "$IMAGE_REPO" "$IMAGE_DIGEST" "$IMAGE_TAG" "$IMAGE_TAG"
+        IMAGE_DIGEST: ${{ steps.build-legacy.outputs.digest }}
+      run: hack/publish-image-tags.sh "$IMAGE_REPO" "$IMAGE_DIGEST" "$IMAGE_TAG" "$IMAGE_TAG-legacy"

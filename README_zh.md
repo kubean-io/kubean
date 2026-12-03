@@ -38,7 +38,7 @@ Kubean 是一个<a href="https://cncf.io/">云原生计算基金会(CNCF)全景�
 
 ## :surfing_man: 快速入门
 
-> **部署前请检查 Python 兼容性：** 两套 `spray-job` 镜像的要求不同。请先阅读 [Python 版本与镜像选择](./docs/zh/usage/python_compatibility.md)，尤其是 RHEL 8 和 Kylin V10 用户。
+> **部署前请检查 Python 兼容性：** 默认 `spray-job` 镜像 `<version>` 要求目标节点 Python 3.9+，较旧系统请先安装；`<version>-legacy` 镜像只能安装集群。请先阅读 [Python 版本与镜像选择](./docs/zh/usage/python_compatibility.md)，尤其是 RHEL 8 和 Kylin V10 用户。
 
 ### Killercoda
 

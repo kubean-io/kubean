@@ -72,6 +72,7 @@ COPY build/images/ansible_patchs/* /tmp/
 # 版本落盘供 hack/ansible-core-version.sh 读取，避免为了拼 tag 去执行镜像内代码。
 # 本层末尾移除 pip：运行期不装包，留着只会把 pip 自带的 vendored 依赖（certifi 等）暴露给安全扫描。
 # Backport ansible/ansible#87842 (Anolis / Alibaba Cloud Linux -> RedHat) until Kubespray adopts ansible-core 2.23+.
+# ansible.posix.selinux 在 EL8 等节点使用 3.9+ 解释器时缺少 libselinux 绑定，补一个 ctypes 回退。
 RUN ANSIBLE_CORE_VERSION=$(pip show ansible-core | grep Version: | awk '{print $2}' | cut -d. -f1-2) \
   && echo "ANSIBLE_CORE_VERSION: ${ANSIBLE_CORE_VERSION}" \
   && mkdir -p /etc/kubean \
@@ -89,8 +90,11 @@ RUN ANSIBLE_CORE_VERSION=$(pip show ansible-core | grep Version: | awk '{print $
   echo "patch-2.16"; patch ${PKG_MGR_PATH} /tmp/pkg_mgr_2.16.patch; \
   fi \
   && python3 -B /tmp/patch_distribution.py "${DISTRIBUTION_PATH}" \
+  && POSIX_PLUGINS="${SITE_PKG_PATH}/ansible_collections/ansible/posix/plugins" \
+  && patch "${POSIX_PLUGINS}/modules/selinux.py" /tmp/posix_selinux.patch \
+  && cp /tmp/_kubean_selinux.py "${POSIX_PLUGINS}/module_utils/" \
   && apk del --quiet py3-pip patch \
-  && rm -rf "${SITE_PKG_PATH}"/pip "${SITE_PKG_PATH}"/pip-*.dist-info /tmp/pkg_mgr_*.patch /tmp/patch_distribution.py \
+  && rm -rf "${SITE_PKG_PATH}"/pip "${SITE_PKG_PATH}"/pip-*.dist-info /tmp/pkg_mgr_*.patch /tmp/patch_distribution.py /tmp/posix_selinux.patch /tmp/_kubean_selinux.py \
   && python3 -B -c 'import ansible, packaging, resolvelib, toml; from ansible.module_utils.facts.system.distribution import Distribution; assert all(Distribution.OS_FAMILY.get(d) == "RedHat" for d in ("Anolis", "Anolis OS", "Alibaba Cloud Linux"))'
 
 FROM scratch

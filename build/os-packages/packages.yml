@@ -37,7 +37,7 @@ zypper:
 - unzip
 - xfsprogs
 
-# SLES 15 SP7 ships Python 3.6 as python3, which the modern spray-job image cannot
+# SLES 15 SP7 ships Python 3.6 as python3, which the default spray-job image cannot
 # use. python311 lets the nodes provide an interpreter it supports.
 sles15sp7:
 - python311

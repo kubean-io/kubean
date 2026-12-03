@@ -183,7 +183,7 @@ gpgcheck=0
 ```
 
 * On SLES 15 SP7 `$releasever` resolves to `15.7`, read from `/etc/products.d/baseproduct`.
-* `Module-Python3` provides `python311`, which the modern `spray-job` image requires.
+* `Module-Python3` provides `python311`, which the default `spray-job` image requires.
   See [Python versions and image selection](./python_compatibility.md).
 
 ### Create extras software sources
@@ -291,7 +291,7 @@ Notes for SLES 15 SP7:
 
 - `$releasever` resolves to `15.7`, matching the layout of both sources.
 - The node must already have the Ansible interpreter before `ping.yml` runs, so the
-  interpreter cannot be installed by this playbook. With the modern `spray-job` image,
+  interpreter cannot be installed by this playbook. With the default `spray-job` image,
   install `python311` first and set `ansible_python_interpreter` in `hosts-conf`.
   See [Python versions and image selection](./python_compatibility.md).
 - Until the pinned Kubespray revision recognises SLES, add the distribution in `vars-conf`.

@@ -202,7 +202,7 @@ gpgcheck=0
 ```
 
 - SLES 15 SP7 上 `$releasever` 解析为 `15.7`，取自 `/etc/products.d/baseproduct`。
-- `Module-Python3` 提供现代 `spray-job` 镜像所需的 `python311`，
+- `Module-Python3` 提供默认 `spray-job` 镜像所需的 `python311`，
   详见 [Python 版本与镜像选择](./python_compatibility.md)。
 
 这一步也可以通过设置 ClusterOperation 文件中 enable-repo.yml 的 extraArgs 的值来实现，
@@ -362,7 +362,7 @@ SLES 15 SP7 补充说明：
 
 - `$releasever` 解析为 `15.7`，与两个源的目录布局一致。
 - 节点必须在 `ping.yml` 执行前已具备 Ansible 解释器，因此解释器无法由该 playbook 安装。
-  使用现代 `spray-job` 镜像时，需先安装 `python311` 并在 `hosts-conf` 中设置
+  使用默认 `spray-job` 镜像时，需先安装 `python311` 并在 `hosts-conf` 中设置
   `ansible_python_interpreter`，详见 [Python 版本与镜像选择](./python_compatibility.md)。
 - 在锁定的 Kubespray 版本尚未识别 SLES 之前，可在 `vars-conf` 中补充该发行版。
   该变量是整体覆盖，需保留原有条目：

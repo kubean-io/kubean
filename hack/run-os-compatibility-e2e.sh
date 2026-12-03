@@ -4,13 +4,14 @@
 # SPDX-License-Identifier: Apache-2.0
 
 ### this script is shared by offline os compatibility and online compatibility
-### only cover redhat8 and redhat7
+### only cover redhat8 (default image + standalone Python) and redhat7 (legacy image, install only)
 set -o errexit
 set -o nounset
 set -o pipefail
 
 source "${REPO_ROOT}"/hack/util.sh
 source "${REPO_ROOT}"/hack/offline-util.sh
+source "${REPO_ROOT}"/hack/target-python.sh
 
 os_compability_e2e(){
     OS_NAME=${1}
@@ -49,7 +50,14 @@ os_compability_e2e(){
     sed -i "s/vm_ip_addr2/${vm_ip_addr2}/" ${dest_yaml_path}/hosts-conf-cm.yml
     sed -i "s/root_password/${AMD_ROOT_PASSWORD}/g" ${dest_yaml_path}/hosts-conf-cm.yml
     sed -i "s/e2e-cluster1-install/${CLUSTER_OPERATION_NAME1}/"  ${dest_yaml_path}/kubeanClusterOps.yml
-    sed -i "s#image:.*#image: ${SPRAY_JOB}#" ${dest_yaml_path}/kubeanClusterOps.yml
+    # RHEL 7 has no dnf, which ansible-core 2.17+ also uses for yum, so only the legacy image can install it.
+    if [[ ${OS_NAME} == REDHAT7 ]]; then
+      sed -i "s#image:.*#image: ${SPRAY_JOB_LEGACY}#" ${dest_yaml_path}/kubeanClusterOps.yml
+    else
+      sed -i "s#image:.*#image: ${SPRAY_JOB}#" ${dest_yaml_path}/kubeanClusterOps.yml
+      target_python::install "${ARCH}" "${AMD_ROOT_PASSWORD}" "${vm_ip_addr1}" "${vm_ip_addr2}"
+      target_python::use_in_inventory ${dest_yaml_path}/hosts-conf-cm.yml
+    fi
     if [[ "${OFFLINE_FLAG}" == "true" ]] &&  [[ ${OS_NAME} =~ REDHAT.* ]]; then
       if [[ ${OS_NAME} == REDHAT8 ]]; then
         # kubeanClusterOps.yml sed

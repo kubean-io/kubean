@@ -1,0 +1,17 @@
+--- selinux.py
++++ selinux.py
+@@ -100,8 +100,12 @@
+     import selinux
+     HAS_SELINUX = True
+ except ImportError:
+-    SELINUX_IMP_ERR = traceback.format_exc()
+-    HAS_SELINUX = False
++    try:
++        from ansible_collections.ansible.posix.plugins.module_utils import _kubean_selinux as selinux
++        HAS_SELINUX = True
++    except ImportError:
++        SELINUX_IMP_ERR = traceback.format_exc()
++        HAS_SELINUX = False
+ 
+ from ansible.module_utils.basic import AnsibleModule, missing_required_lib
+ from ansible.module_utils.common.process import get_bin_path

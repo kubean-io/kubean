@@ -9,6 +9,7 @@ set -o pipefail
 
 source "${REPO_ROOT}"/hack/util.sh
 source "${REPO_ROOT}"/hack/offline-util.sh
+source "${REPO_ROOT}"/hack/target-python.sh
 export registry_addr_arm64=${RUNNER_NODE_IP}:${REGISTRY_PORT_ARM64}
 util::scope_copy_test_images ${registry_addr_arm64}
 
@@ -31,6 +32,7 @@ ARM64_SERVER_PASSWORD="Admin@9000"
 sed -i "s/vm_ip_addr1/${vm_ip_addr1}/g" ${REPO_ROOT}/test/kubean_os_compatibility_e2e/e2e-install-cluster/hosts-conf-cm.yml
 sed -i "s/vm_ip_addr2/${vm_ip_addr2}/g" ${REPO_ROOT}/test/kubean_os_compatibility_e2e/e2e-install-cluster/hosts-conf-cm.yml
 sed -i "s/root_password/${KYLIN_VM_PASSWORD}/g" ${REPO_ROOT}/test/kubean_os_compatibility_e2e/e2e-install-cluster/hosts-conf-cm.yml
+target_python::use_in_inventory ${REPO_ROOT}/test/kubean_os_compatibility_e2e/e2e-install-cluster/hosts-conf-cm.yml
 # kubeanClusterOps.yml sed
 sed -i "s#image:#image: ${SPRAY_JOB}#" ${REPO_ROOT}/test/kubean_os_compatibility_e2e/e2e-install-cluster/kubeanClusterOps.yml
 sed -i "s#e2e-cluster1-install#${CLUSTER_OPERATION_NAME1}#" ${REPO_ROOT}/test/kubean_os_compatibility_e2e/e2e-install-cluster/kubeanClusterOps.yml
@@ -54,6 +56,8 @@ echo "wait ${vm_ip_addr1} ..."
 util::wait_ip_reachable "${vm_ip_addr1}" 10
 echo "wait ${vm_ip_addr2} ..."
 util::wait_ip_reachable "${vm_ip_addr2}" 10
+# Kylin V10 ships Python 3.7; the default spray-job image needs 3.9+ on the nodes.
+target_python::install "${arch}" "${KYLIN_VM_PASSWORD}" "${vm_ip_addr1}" "${vm_ip_addr2}"
 
 ### RUN CASE
 ginkgo -v -timeout=10h -race --fail-fast ./test/kubean_os_compatibility_e2e/  -- \
