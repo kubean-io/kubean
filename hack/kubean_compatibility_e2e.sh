@@ -10,6 +10,7 @@ set -o pipefail
 
 source "${REPO_ROOT}"/hack/util.sh
 source "${REPO_ROOT}"/hack/offline-util.sh
+source "${REPO_ROOT}"/hack/target-python.sh
 
 function func_prepare_config_yaml_kubean_compatibility() {
     local source_path=$1
@@ -24,6 +25,7 @@ function func_prepare_config_yaml_kubean_compatibility() {
     sed -i "s/vm_ip_addr2/${vm_ip_addr2}/" "${dest_path}"/hosts-conf-cm.yml
     sed -i "s/root_password/${AMD_ROOT_PASSWORD}/g" ${dest_path}/hosts-conf-cm.yml
     sed -i "s#image:#image: ${SPRAY_JOB}#" "${dest_path}"/kubeanClusterOps.yml
+    target_python::use_in_inventory "${dest_path}"/hosts-conf-cm.yml
     sed -i "s/cluster.yml/ping.yml/"  "${dest_path}"/kubeanClusterOps.yml
     #delete preHook to end lines in kubeanClusterOps.yml
     start_line=`sed -n "/preHook/=" "${dest_path}"/kubeanClusterOps.yml`
@@ -45,6 +47,8 @@ util::wait_ip_reachable "${vm_ip_addr1}" 10
 util::wait_ip_reachable "${vm_ip_addr2}" 10
 ping -c 5 "${vm_ip_addr1}"
 ping -c 5 "${vm_ip_addr2}"
+# RHEL 8 ships Python 3.6; the default spray-job image needs 3.9+ on the nodes.
+target_python::install "${ARCH}" "${AMD_ROOT_PASSWORD}" "${vm_ip_addr1}" "${vm_ip_addr2}"
 
 # prepare kubean install job yml using containerd
 CLUSTER_OPERATION_NAME1="cluster1-install-"`date "+%H-%M-%S"`

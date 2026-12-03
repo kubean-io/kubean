@@ -19,6 +19,9 @@ export KYLIN_VM_PASSWORD=$5
 export VSPHERE_HOST="10.64.56.11"
 export RUNNER_NAME=$6
 export SPRAY_JOB="m.daocloud.io/ghcr.io/kubean-io/spray-job:${SPRAY_JOB_VERSION}"
+# 仅 RHEL 7 使用：它没有 dnf，ansible-core 2.17+ 无法管理其软件包；legacy 镜像只能安装集群。
+# 其他 Python < 3.9 的系统改为安装独立 Python 后使用默认镜像，见 hack/target-python.sh。
+export SPRAY_JOB_LEGACY="m.daocloud.io/ghcr.io/kubean-io/spray-job:${SPRAY_JOB_VERSION}-legacy"
 export REPO_ROOT=$(dirname "${BASH_SOURCE[0]}")/..
 export IMG_REGISTRY="ghcr.m.daocloud.io"
 export HELM_REPO="https://kubean-io.github.io/kubean-helm-chart"

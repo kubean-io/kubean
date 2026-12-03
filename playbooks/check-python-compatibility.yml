@@ -1,0 +1,43 @@
+---
+# On a target Python older than ansible-core supports, every module (ping, setup, ...) dies with an
+# opaque SyntaxError. Read the version of the interpreter Ansible picked and fail with an actionable
+# message instead.
+- name: Check target Python compatibility
+  hosts: k8s_cluster,etcd
+  gather_facts: false
+  vars:
+    # Minimum target Python of the ansible-core in this image; raise it when Kubespray bumps ansible-core.
+    target_python_min_version: "3.9"
+  tasks:
+    # ansible-core 2.16 (the -legacy image) still runs on Python 2.7 / 3.6+, which covers every supported OS.
+    - when: ansible_version.full is version('2.17', '>=')
+      vars:
+        _interpreter: "{{ python_probe.ansible_facts.discovered_interpreter_python | default(ansible_python_interpreter) | default('python3') }}"
+      block:
+        - name: Run a module with the interpreter Ansible picks
+          ansible.builtin.ping:
+          register: python_probe
+          ignore_errors: true
+
+        - name: Read the version of that interpreter
+          raw: "{{ _interpreter }} -c 'import sys; print(\"%d.%d\" % sys.version_info[:2])'"
+          # Without privilege escalation, so a broken become is not reported as a missing Python.
+          vars:
+            ansible_become: false
+          register: python_version
+          changed_when: false
+          failed_when: false
+          when: python_probe is failed
+
+        - name: Fail when the target Python is too old for this spray-job image
+          fail:
+            msg: >-
+              {{ inventory_hostname }}: Python {{ python_version.stdout | trim if python_version.rc == 0 else 'not found' }}
+              at {{ _interpreter }}. ansible-core {{ ansible_version.string }} in this spray-job image requires
+              Python {{ target_python_min_version }}+ on the target. Install Python {{ target_python_min_version }}+
+              on the node and set ansible_python_interpreter to it. The "<version>-legacy" image (ansible-core 2.16)
+              can only install a cluster; reset, remove-node and upgrade need this image.
+              See https://kubean-io.github.io/kubean/en/usage/python_compatibility/
+          when:
+            - python_probe is failed
+            - python_version.rc != 0 or python_version.stdout | trim is version(target_python_min_version, '<')

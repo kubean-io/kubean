@@ -55,9 +55,8 @@ sed -i "s/e2e-cluster1-install/${CLUSTER_OPERATION_NAME1}/"  "${dest_config_path
 
 
 ## prepare cluster upgrade job yml --> upgrade from v1.36.5 to v1.37.0
-# Use modern Ansible for upgrades to preserve existing Calico IPPool field types.
 dest_config_path="${REPO_ROOT}"/test/kubean_sonobouy_nightlye2e/e2e-upgrade-cluster-y/
-func_prepare_config_yaml "${SOURCE_CONFIG_PATH}"  "${dest_config_path}" "${SPRAY_JOB_MODERN}"
+func_prepare_config_yaml "${SOURCE_CONFIG_PATH}"  "${dest_config_path}" "${SPRAY_JOB}"
 CLUSTER_OPERATION_NAME2="cluster1-upgrade-y"
 sed -i "s/e2e-cluster1-install/${CLUSTER_OPERATION_NAME2}/"  "${dest_config_path}"/kubeanClusterOps.yml
 sed -i "s/cluster.yml/upgrade-cluster.yml/" "${dest_config_path}"/kubeanClusterOps.yml
@@ -66,7 +65,7 @@ yq -i eval '.data."group_vars.yml" = (.data."group_vars.yml" + "\nkubeadm_ignore
 
 ## prepare cluster upgrade job yml --> upgrade from v1.37.0 to v1.37.1
 dest_config_path="${REPO_ROOT}"/test/kubean_sonobouy_nightlye2e/e2e-upgrade-cluster-z/
-func_prepare_config_yaml "${SOURCE_CONFIG_PATH}"  "${dest_config_path}" "${SPRAY_JOB_MODERN}"
+func_prepare_config_yaml "${SOURCE_CONFIG_PATH}"  "${dest_config_path}" "${SPRAY_JOB}"
 CLUSTER_OPERATION_NAME3="cluster1-upgrade-z"
 sed -i "s/e2e-cluster1-install/${CLUSTER_OPERATION_NAME3}/"  "${dest_config_path}"/kubeanClusterOps.yml
 sed -i "s/cluster.yml/upgrade-cluster.yml/" "${dest_config_path}"/kubeanClusterOps.yml

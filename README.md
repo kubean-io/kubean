@@ -38,7 +38,7 @@ Kubean is a <a href="https://cncf.io/">Cloud Native Computing Foundation sandbox
 
 ## :surfing_man: Quick start
 
-> **Check Python compatibility before deployment:** the two `spray-job` image variants have different requirements. See [Python versions and image selection](./docs/en/usage/python_compatibility.md), especially for RHEL 8 and Kylin V10.
+> **Check Python compatibility before deployment:** the default `spray-job` image `<version>` needs Python 3.9+ on target nodes, so install it first on older systems; the `<version>-legacy` image can only install a cluster. See [Python versions and image selection](./docs/en/usage/python_compatibility.md), especially for RHEL 8 and Kylin V10.
 
 ### Killercoda tutorials
 

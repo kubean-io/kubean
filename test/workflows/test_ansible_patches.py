@@ -21,6 +21,7 @@ ANSIBLE_PATCHS = ROOT / "build/images/ansible_patchs"
 DOCKERFILE = ROOT / "build/images/kubespray/Dockerfile"
 ENABLE_REPO = ROOT / "playbooks/enable-repo.yml"
 PATCH_DIST_PATH = ANSIBLE_PATCHS / "patch_distribution.py"
+POSIX_SELINUX_PATCH = ANSIBLE_PATCHS / "posix_selinux.patch"
 PKG_MGR_216_PATCH = ANSIBLE_PATCHS / "pkg_mgr_2.16.patch"
 
 
@@ -224,6 +225,34 @@ class PkgMgr216PatchTest(unittest.TestCase):
                 self.assertEqual(result["pkg_mgr"], expected)
 
 
+class PosixSelinuxPatchTest(unittest.TestCase):
+    # Matches lines 96-109 of ansible.posix 1.6.2 and 2.2.2 plugins/modules/selinux.py.
+    SOURCE = (
+        "import traceback\n"
+        "\n"
+        "SELINUX_IMP_ERR = None\n"
+        "try:\n"
+        "    import selinux\n"
+        "    HAS_SELINUX = True\n"
+        "except ImportError:\n"
+        "    SELINUX_IMP_ERR = traceback.format_exc()\n"
+        "    HAS_SELINUX = False\n"
+        "\n"
+        "from ansible.module_utils.basic import AnsibleModule, missing_required_lib\n"
+        "from ansible.module_utils.common.process import get_bin_path\n"
+        "from ansible.module_utils.facts.utils import get_file_lines\n"
+    )
+
+    @unittest.skipUnless(shutil.which("patch"), "patch binary not installed")
+    def test_falls_back_to_ctypes_module(self):
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "selinux.py"
+            target.write_text(("\n" * 95) + self.SOURCE, encoding="utf-8")
+            res = subprocess.run(["patch", str(target), str(POSIX_SELINUX_PATCH)], capture_output=True, text=True)
+            self.assertEqual(res.returncode, 0, res.stderr + res.stdout)
+            self.assertIn("module_utils import _kubean_selinux as selinux", target.read_text(encoding="utf-8"))
+
+
 class DockerfileAndPlaybookWiringTest(unittest.TestCase):
     def test_kubespray_dockerfile_wires_and_cleans_patches(self):
         text = DOCKERFILE.read_text(encoding="utf-8")
@@ -232,6 +261,8 @@ class DockerfileAndPlaybookWiringTest(unittest.TestCase):
         self.assertIn("rm -rf", text)
         self.assertIn("/tmp/patch_distribution.py", text)
         self.assertIn("Alibaba Cloud Linux", text)
+        self.assertIn("/tmp/posix_selinux.patch", text)
+        self.assertIn("/tmp/_kubean_selinux.py", text)
 
     def test_enable_repo_includes_anolis_and_alibaba_cloud_linux(self):
         expected = {"Alibaba Cloud Linux", "Anolis", "Anolis OS"}

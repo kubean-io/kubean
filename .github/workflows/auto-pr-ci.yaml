@@ -162,13 +162,13 @@ jobs:
         ORGANIZATION_NAME=$(echo ${GITHUB_REPOSITORY}| awk -F "/" '{print $1}')
         echo "REPO=${ORGANIZATION_NAME,,}" >> ${GITHUB_ENV}
         echo "KUBESPRAY_TAG=$(awk '/kubespray_version/ {printf("%.7s",$2)}' version.yml)" >> ${GITHUB_ENV}
-        echo "KUBESPRAY_TAG_MODERN=$(awk '/kubespray_version/ {printf("%.7s",$2)}' version.yml)-modern" >> ${GITHUB_ENV}
+        echo "KUBESPRAY_TAG_LEGACY=$(awk '/kubespray_version/ {printf("%.7s",$2)}' version.yml)-legacy" >> ${GITHUB_ENV}
 
     - name: Echo env
       run: |
         echo "REPO: ${{ env.REPO }}"
         echo "KUBESPRAY_TAG: ${{ env.KUBESPRAY_TAG }}"
-        echo "KUBESPRAY_TAG_MODERN: ${{ env.KUBESPRAY_TAG_MODERN }}"
+        echo "KUBESPRAY_TAG_LEGACY: ${{ env.KUBESPRAY_TAG_LEGACY }}"
 
     - name: Log in to registry
       # This is where you will update the PAT to GITHUB_TOKEN
@@ -219,10 +219,10 @@ jobs:
         docker tag "$SPRAY_JOB_IMAGE_NAME" "$IMAGE_ID:$VERSION"
         docker push "$IMAGE_ID:$VERSION"
 
-    - name: spray-job (modern) Build image
-      run: docker build . --file ./build/images/$SPRAY_JOB_IMAGE_NAME/Dockerfile --tag $SPRAY_JOB_IMAGE_NAME-modern  --build-arg SPRAY_TAG=${{ env.KUBESPRAY_TAG_MODERN }}
+    - name: spray-job (legacy) Build image
+      run: docker build . --file ./build/images/$SPRAY_JOB_IMAGE_NAME/Dockerfile --tag $SPRAY_JOB_IMAGE_NAME-legacy  --build-arg SPRAY_TAG=${{ env.KUBESPRAY_TAG_LEGACY }}
 
-    - name: spray-job (modern) Push image
+    - name: spray-job (legacy) Push image
       run: |
         IMAGE_ID=ghcr.io/${{ env.REPO }}/$SPRAY_JOB_IMAGE_NAME
         # Change all uppercase to lowercase
@@ -231,8 +231,8 @@ jobs:
         VERSION="$(git describe --tags --abbrev=8 --dirty)-e2e"
         echo IMAGE_ID=$IMAGE_ID
         echo VERSION=$VERSION
-        docker tag "$SPRAY_JOB_IMAGE_NAME-modern" "$IMAGE_ID:$VERSION-modern"
-        docker push "$IMAGE_ID:$VERSION-modern"
+        docker tag "$SPRAY_JOB_IMAGE_NAME-legacy" "$IMAGE_ID:$VERSION-legacy"
+        docker push "$IMAGE_ID:$VERSION-legacy"
 
     - name: airgap-patch Build image
       run: docker build . --file ./build/images/$AIRGAP_PATCH_IMAGE_NAME/Dockerfile --tag $AIRGAP_PATCH_IMAGE_NAME  --build-arg SPRAY_TAG=${{ env.KUBESPRAY_TAG }}

@@ -100,7 +100,7 @@ jobs:
         context: ./
         file: build/images/spray-job/Dockerfile
         build-args: |
-          SPRAY_TAG=${{ needs.check-inputs.outputs.spray_sha1_short }}-modern
+          SPRAY_TAG=${{ needs.check-inputs.outputs.spray_sha1_short }}
           REPO=${{ needs.check-inputs.outputs.image_repo }}
           SPRAY_COMMIT=${{ needs.check-inputs.outputs.spray_sha1 }}
           SPRAY_RELEASE=${{ needs.check-inputs.outputs.spray_release_num }}
@@ -120,7 +120,7 @@ jobs:
         IMAGE_REPO: ghcr.io/${{ needs.check-inputs.outputs.image_repo }}/spray-job
         IMAGE_VERSION: ${{ needs.check-inputs.outputs.tag }}
         IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
-      run: hack/publish-image-tags.sh "$IMAGE_REPO" "$IMAGE_DIGEST" "$IMAGE_VERSION" "$IMAGE_VERSION-modern"
+      run: hack/publish-image-tags.sh "$IMAGE_REPO" "$IMAGE_DIGEST" "$IMAGE_VERSION"
 
   build-airgap-patch-image:
     needs: [ check-inputs, build-kubespray-image ]
@@ -152,7 +152,7 @@ jobs:
         context: ./
         file: build/images/airgap-patch/Dockerfile
         build-args: |
-          SPRAY_TAG=${{ needs.check-inputs.outputs.spray_sha1_short }}-modern
+          SPRAY_TAG=${{ needs.check-inputs.outputs.spray_sha1_short }}
           REPO=${{ needs.check-inputs.outputs.image_repo }}
           SPRAY_COMMIT=${{ needs.check-inputs.outputs.spray_sha1 }}
           SPRAY_RELEASE=${{ needs.check-inputs.outputs.spray_release_num }}

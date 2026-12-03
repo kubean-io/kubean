@@ -24,8 +24,9 @@ export KYLIN_VM_PASSWORD=${7}
 export E2E_TYPE=${8:-"PR"}
 export NIGHTLY_E2E_STEP=${9:-"ALL"}
 export SPRAY_JOB="ghcr.io/kubean-io/spray-job:${SPRAY_JOB_VERSION}"
-# reset.yml 依赖 mount_facts(ansible-core 2.18+)，ansible9 基座镜像跑不了，需用 modern 镜像
-export SPRAY_JOB_MODERN="ghcr.io/kubean-io/spray-job:${SPRAY_JOB_VERSION}-modern"
+# 仅 RHEL 7 使用：它没有 dnf，ansible-core 2.17+ 无法管理其软件包；legacy 镜像只能安装集群。
+# 其他 Python < 3.9 的系统改为安装独立 Python 后使用默认镜像，见 hack/target-python.sh。
+export SPRAY_JOB_LEGACY="ghcr.io/kubean-io/spray-job:${SPRAY_JOB_VERSION}-legacy"
 export HELM_REPO="https://kubean-io.github.io/kubean-helm-chart"
 export IMG_REGISTRY="ghcr.m.daocloud.io"
 export VSPHERE_HOST="10.64.56.11"
