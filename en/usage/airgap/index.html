@@ -5079,7 +5079,7 @@ gpgcheck=0
 </code></pre></div>
 <ul>
 <li>On SLES 15 SP7 <code>$releasever</code> resolves to <code>15.7</code>, read from <code>/etc/products.d/baseproduct</code>.</li>
-<li><code>Module-Python3</code> provides <code>python311</code>, which the modern <code>spray-job</code> image requires.
+<li><code>Module-Python3</code> provides <code>python311</code>, which the default <code>spray-job</code> image requires.
   See <a href="../python_compatibility/">Python versions and image selection</a>.</li>
 </ul>
 <h3 id="create-extras-software-sources">Create extras software sources<a class="headerlink" href="#create-extras-software-sources" title="Permanent link">&para;</a></h3>
@@ -5174,7 +5174,7 @@ them individually:</p>
 <ul>
 <li><code>$releasever</code> resolves to <code>15.7</code>, matching the layout of both sources.</li>
 <li>The node must already have the Ansible interpreter before <code>ping.yml</code> runs, so the
-  interpreter cannot be installed by this playbook. With the modern <code>spray-job</code> image,
+  interpreter cannot be installed by this playbook. With the default <code>spray-job</code> image,
   install <code>python311</code> first and set <code>ansible_python_interpreter</code> in <code>hosts-conf</code>.
   See <a href="../python_compatibility/">Python versions and image selection</a>.</li>
 <li>

@@ -433,6 +433,15 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#python_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      独立 Python
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#sles-15-sp7" class="md-nav__link">
     <span class="md-ellipsis">
       SLES 15 SP7
@@ -4676,6 +4685,15 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#python_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      独立 Python
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#sles-15-sp7" class="md-nav__link">
     <span class="md-ellipsis">
       SLES 15 SP7
@@ -4729,24 +4747,26 @@
 </thead>
 <tbody>
 <tr>
-<td><code>&lt;version&gt;-ansible-core2.16</code>，别名 <code>&lt;version&gt;</code></td>
-<td>9.13.0 / 2.16</td>
-<td>3.10–3.12</td>
-<td>2.7 或 3.6–3.12</td>
-</tr>
-<tr>
-<td><code>&lt;version&gt;-ansible-core2.21</code>，别名 <code>&lt;version&gt;-modern</code></td>
+<td><code>&lt;version&gt;-ansible-core2.21</code>，别名 <code>&lt;version&gt;</code>（默认）</td>
 <td>当前为 14.4.0 / 2.21</td>
 <td>3.12–3.14</td>
 <td>3.9–3.14</td>
+</tr>
+<tr>
+<td><code>&lt;version&gt;-ansible-core2.16</code>，别名 <code>&lt;version&gt;-legacy</code></td>
+<td>9.13.0 / 2.16</td>
+<td>3.10–3.12</td>
+<td>2.7 或 3.6–3.12</td>
 </tr>
 </tbody>
 </table>
 <ul>
 <li>范围包含两端，是 ansible-core 的支持范围，不是镜像内实际安装的 Python 版本。</li>
-<li>core 版本 tag 与对应别名指向同一次构建的镜像。core 版本从镜像读取；未来升级时，准确 tag 会随之变化，<code>&lt;version&gt;-modern</code> 保持简短入口。</li>
-<li><code>modern</code> 跟随锁定的 Kubespray；<code>latest</code> 也指向现代镜像，并非普通版本 tag 的别名。生产环境请选择明确版本或 digest。</li>
-<li>Ansible 9 / core 2.16 已 EOL；旧版引擎不能保证兼容新 Kubespray 的所有操作，例如使用 <code>mount_facts</code> 的 reset。</li>
+<li>core 版本 tag 与对应别名指向同一次构建的镜像。core 版本从镜像读取；未来升级时，准确 tag 会随之变化，<code>&lt;version&gt;</code> 保持简短入口。</li>
+<li>默认镜像跟随锁定的 Kubespray，<code>latest</code> 同样指向它；Helm chart 和 operator 的默认值也是 <code>&lt;version&gt;</code>。生产环境请选择明确版本或 digest。</li>
+<li><strong>legacy 镜像只能安装集群。</strong> 它在已 EOL 的 Ansible 9 / core 2.16 上运行同一份锁定的 Kubespray，因此卸载、移除节点、升级都无法完成：卸载（移除节点也会执行）依赖 core 2.18 才有的 <code>mount_facts</code>，旧引擎下升级会改写 Calico IPPool 字段类型。扩容未经验证。</li>
+<li>Kubean v0.40.3 及更早版本采用另一套布局：<code>&lt;version&gt;</code> 为 core 2.16 镜像，<code>&lt;version&gt;-modern</code> 为 core 2.21 镜像。这些历史 tag 保持不变。</li>
+<li>使用默认镜像时，<code>ping.yml</code> 和 <code>precheck.yml</code> 会先检查各目标节点的 Python 解释器；版本低于 3.9 或找不到解释器时直接终止，并提示参考本页。</li>
 </ul>
 <p>自查镜像内实际版本：<code>docker run --rm --entrypoint ansible &lt;image&gt; --version</code>。</p>
 <h2 id="python_1">主要系统的默认 Python 参考<a class="headerlink" href="#python_1" title="Permanent link">&para;</a></h2>
@@ -4759,7 +4779,7 @@
 <th><code>python</code></th>
 <th><code>python3</code></th>
 <th>满足 core 2.16 目标范围<br>（2.7 或 3.6–3.12）</th>
-<th>满足 core 2.21/现代镜像目标范围<br>（3.9–3.14）</th>
+<th>满足 core 2.21/默认镜像目标范围<br>（3.9–3.14）</th>
 </tr>
 </thead>
 <tbody>
@@ -4927,16 +4947,37 @@
 </table>
 <p><strong>结论速查</strong>：</p>
 <ul>
-<li><strong>满足现代镜像（<code>-modern</code> / core 2.21）要求</strong>，目标节点可直接使用：Kylin V11 2503、openEuler 22.03/24.03、Oracle Linux 9、RHEL 9/10、Rocky Linux 9、Ubuntu 22.04/24.04。</li>
-<li><strong>仅满足传统镜像（core 2.16）要求</strong>，默认 Python 版本低于 3.9，若要评估现代镜像需按「如何选择」一节额外准备受支持的 Python：BigCloud 21.10、CentOS 7、Kylin V10 SP2/SP3、Oracle Linux 8、RHEL 7/8、Rocky Linux 8、SLES 15 SP7、TencentOS Server 3.1、Ubuntu 20.04。</li>
+<li><strong>满足默认镜像（<code>&lt;version&gt;</code> / core 2.21）要求</strong>，目标节点可直接使用：Kylin V11 2503、openEuler 22.03/24.03、Oracle Linux 9、RHEL 9/10、Rocky Linux 9、Ubuntu 22.04/24.04。</li>
+<li><strong>默认 Python 低于 3.9</strong>，请按「如何选择」一节安装 Python 3.9+ 后使用默认镜像：BigCloud 21.10、CentOS 7、Kylin V10 SP2/SP3、Oracle Linux 8、RHEL 7/8、Rocky Linux 8、SLES 15 SP7、TencentOS Server 3.1、Ubuntu 20.04。</li>
 </ul>
 <p>上述所有 Python 版本均在 core 2.16 的目标端支持范围内。<code>python</code> 命令缺失不代表无法使用 Ansible；关键是实际选中的解释器。</p>
 <h2 id="_2">如何选择<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
 <ul>
-<li>目标节点已有 Python 3.9–3.14：可复用该解释器评估现代镜像，<strong>不必强制安装 Python 3.12</strong>。</li>
-<li>RHEL 8 / SLES 15 SP7 / 上表 Kylin V10 SP2/SP3：使用现代镜像前需额外准备受支持的 Python，并通过 <code>ansible_python_interpreter</code> 指定实际路径；保留系统 Python。</li>
+<li>目标节点已有 Python 3.9–3.14：可复用该解释器使用默认镜像，<strong>不必强制安装 Python 3.12</strong>。</li>
+<li>默认 Python 低于 3.9 的系统（RHEL 8、Rocky Linux 8、Kylin V10、SLES 15 SP7 等）：额外安装 Python 3.9+，并通过 <code>ansible_python_interpreter</code> 指定实际路径；保留系统 Python。见下文「独立 Python」，SLES 15 SP7 也可用系统自带的 <code>python311</code>。</li>
+<li>RHEL 7 / CentOS 7：默认镜像无法管理其软件包，因为 ansible-core 2.17+ 通过 <code>dnf</code> 执行 <code>yum</code> 任务，而这些系统没有 <code>dnf</code>。只能用 legacy 镜像安装，之后无法卸载、缩容或升级。</li>
 <li>新 Python 必须在执行依赖 Python 的预检查及 hooks 前准备好。离线环境还需提供匹配系统和架构的软件包及完整依赖；不能只更换控制端镜像。</li>
 </ul>
+<h3 id="python_2">独立 Python<a class="headerlink" href="#python_2" title="Permanent link">&para;</a></h3>
+<p><a href="https://github.com/astral-sh/python-build-standalone">python-build-standalone</a> 提供可随意放置的 Python 构建，可在 glibc 2.17+ 上运行，同一个压缩包即可覆盖上述系统，且不依赖软件源。Kubean 的 e2e 在 RHEL 8、Rocky Linux 8 和 Kylin V10 上使用它。</p>
+<ol>
+<li>从其 <a href="https://github.com/astral-sh/python-build-standalone/releases">releases</a> 下载 <code>cpython-&lt;version&gt;+&lt;release&gt;-&lt;arch&gt;-unknown-linux-gnu-install_only_stripped.tar.gz</code>，<code>&lt;arch&gt;</code> 为 <code>x86_64</code> 或 <code>aarch64</code>。离线环境可在其他机器下载后拷贝到节点。</li>
+<li>
+<p>在每个节点上解压：</p>
+<div class="highlight"><pre><span></span><code>mkdir -p /opt/kubean-python
+tar -xzf cpython-*-install_only_stripped.tar.gz -C /opt/kubean-python --strip-components=1
+/opt/kubean-python/bin/python3 -V
+</code></pre></div>
+</li>
+<li>
+<p>在 <code>hosts-conf</code> 中为所有主机或单个主机指定解释器：</p>
+<div class="highlight"><pre><span></span><code><span class="w">    </span><span class="nt">all</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">vars</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">ansible_python_interpreter</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/opt/kubean-python/bin/python3</span>
+</code></pre></div>
+</li>
+</ol>
+<p>只为系统 Python 提供绑定的系统包由镜像处理：软件包任务会通过系统 Python 调用 <code>dnf</code>，SELinux 任务会回退为直接调用 <code>libselinux</code>。节点上无需再安装其他内容。</p>
 <h3 id="sles-15-sp7">SLES 15 SP7<a class="headerlink" href="#sles-15-sp7" title="Permanent link">&para;</a></h3>
 <p>SLES 15 SP7 的 <code>/usr/bin/python3</code> 是 Python 3.6，因此两条镜像线所需的主机配置不同。</p>
 <table>
@@ -4949,18 +4990,18 @@
 </thead>
 <tbody>
 <tr>
-<td><code>&lt;version&gt;</code>（core 2.16）</td>
-<td>系统自带 <code>/usr/bin/python3</code>（3.6）</td>
-<td>不需要</td>
-</tr>
-<tr>
-<td><code>&lt;version&gt;-modern</code>（core 2.21）</td>
+<td><code>&lt;version&gt;</code>（core 2.21）</td>
 <td><code>/usr/bin/python3.11</code></td>
 <td><code>ansible_python_interpreter: /usr/bin/python3.11</code></td>
 </tr>
+<tr>
+<td><code>&lt;version&gt;-legacy</code>（core 2.16，仅安装）</td>
+<td>系统自带 <code>/usr/bin/python3</code>（3.6）</td>
+<td>不需要</td>
+</tr>
 </tbody>
 </table>
-<p>使用现代镜像时，需在执行任何 playbook（包括 <code>ping.yml</code>）之前先装好解释器。
+<p>使用默认镜像时，需在执行任何 playbook（包括 <code>ping.yml</code>）之前先装好解释器。
 <code>python311</code> 来自 Python 3 模块，节点需先通过 <code>SUSEConnect</code> 注册，或以离线方式提供该模块
 （Full ISO 的 <code>Module-Python3</code> 目录，或 <code>sles</code> os-pkgs 源）：</p>
 <div class="highlight"><pre><span></span><code>zypper install python311
@@ -4971,8 +5012,7 @@
 <span class="w">        </span><span class="nt">node1</span><span class="p">:</span>
 <span class="w">          </span><span class="nt">ansible_python_interpreter</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/usr/bin/python3.11</span>
 </code></pre></div>
-<p>推荐使用现代镜像。Ansible 9 / core 2.16 已 EOL，不能保证兼容新 Kubespray 的所有操作。</p>
-<p>依据：<a href="https://docs.ansible.com/projects/ansible-core/devel/reference_appendices/release_and_maintenance.html#ansible-core-support-matrix">Ansible 官方支持矩阵</a>、<a href="https://github.com/kubernetes-sigs/kubespray/blob/b33bb4786450395df3c499faa2b7880d4130c693/requirements.txt">当前锁定的 Kubespray requirements</a>。</p>
+<p>依据：<a href="https://docs.ansible.com/projects/ansible-core/devel/reference_appendices/release_and_maintenance.html#ansible-core-support-matrix">Ansible 官方支持矩阵</a>、<a href="https://github.com/kubernetes-sigs/kubespray/blob/2a28e1d35fd6dc543baacb63276d6685280a4bd0/requirements.txt">当前锁定的 Kubespray requirements</a>。</p>
 
 
 

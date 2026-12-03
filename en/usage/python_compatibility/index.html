@@ -433,6 +433,15 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#standalone-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      Standalone Python
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#sles-15-sp7" class="md-nav__link">
     <span class="md-ellipsis">
       SLES 15 SP7
@@ -4676,6 +4685,15 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#standalone-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      Standalone Python
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#sles-15-sp7" class="md-nav__link">
     <span class="md-ellipsis">
       SLES 15 SP7
@@ -4729,24 +4747,26 @@
 </thead>
 <tbody>
 <tr>
-<td><code>&lt;version&gt;-ansible-core2.16</code>, alias <code>&lt;version&gt;</code></td>
-<td>9.13.0 / 2.16</td>
-<td>3.10–3.12</td>
-<td>2.7 or 3.6–3.12</td>
-</tr>
-<tr>
-<td><code>&lt;version&gt;-ansible-core2.21</code>, alias <code>&lt;version&gt;-modern</code></td>
+<td><code>&lt;version&gt;-ansible-core2.21</code>, alias <code>&lt;version&gt;</code> (default)</td>
 <td>Currently 14.4.0 / 2.21</td>
 <td>3.12–3.14</td>
 <td>3.9–3.14</td>
+</tr>
+<tr>
+<td><code>&lt;version&gt;-ansible-core2.16</code>, alias <code>&lt;version&gt;-legacy</code></td>
+<td>9.13.0 / 2.16</td>
+<td>3.10–3.12</td>
+<td>2.7 or 3.6–3.12</td>
 </tr>
 </tbody>
 </table>
 <ul>
 <li>Ranges include both endpoints and describe ansible-core support, not the Python version actually installed in an image.</li>
-<li>The core-version tag and its alias refer to the same image build. The core version is read from the image; future upgrades change the explicit tag while <code>&lt;version&gt;-modern</code> remains the short alias.</li>
-<li><code>modern</code> follows the pinned Kubespray revision. <code>latest</code> also points to the modern image, not the plain version tag. Use an explicit version or digest in production.</li>
-<li>Ansible 9 / core 2.16 is EOL. The older engine is not guaranteed to support every operation in newer Kubespray revisions, such as reset tasks using <code>mount_facts</code>.</li>
+<li>The core-version tag and its alias refer to the same image build. The core version is read from the image; future upgrades change the explicit tag while <code>&lt;version&gt;</code> remains the short alias.</li>
+<li>The default image follows the pinned Kubespray revision, and so does <code>latest</code>. The Helm chart and the operator also default to <code>&lt;version&gt;</code>. Use an explicit version or digest in production.</li>
+<li><strong>The legacy image can only install a cluster.</strong> It runs the same pinned Kubespray on the EOL Ansible 9 / core 2.16, so reset, remove-node and upgrade cannot work there: reset (also run by remove-node) needs <code>mount_facts</code> from core 2.18, and upgrading under the old engine rewrites Calico IPPool field types. Scaling is not verified on it.</li>
+<li>Kubean v0.40.3 and earlier used a different layout: <code>&lt;version&gt;</code> was the core 2.16 image and <code>&lt;version&gt;-modern</code> was the core 2.21 image. Those historical tags are not changed.</li>
+<li>With the default image, <code>ping.yml</code> and <code>precheck.yml</code> first check the Python interpreter on each target node. If it is older than 3.9 or missing, they stop with a message that points to this page.</li>
 </ul>
 <p>Check the version actually shipped in an image: <code>docker run --rm --entrypoint ansible &lt;image&gt; --version</code>.</p>
 <h2 id="default-python-reference-for-common-systems">Default Python reference for common systems<a class="headerlink" href="#default-python-reference-for-common-systems" title="Permanent link">&para;</a></h2>
@@ -4759,7 +4779,7 @@
 <th><code>python</code></th>
 <th><code>python3</code></th>
 <th>Meets core 2.16 target range<br>(2.7 or 3.6–3.12)</th>
-<th>Meets core 2.21/modern image target range<br>(3.9–3.14)</th>
+<th>Meets core 2.21/default image target range<br>(3.9–3.14)</th>
 </tr>
 </thead>
 <tbody>
@@ -4927,16 +4947,37 @@
 </table>
 <p><strong>Quick summary</strong>:</p>
 <ul>
-<li><strong>Meets the modern image (<code>-modern</code> / core 2.21) requirement</strong>, target node can use it directly: Kylin V11 2503, openEuler 22.03/24.03, Oracle Linux 9, RHEL 9/10, Rocky Linux 9, Ubuntu 22.04/24.04.</li>
-<li><strong>Only meets the legacy image (core 2.16) requirement</strong> — default Python is below 3.9. To evaluate the modern image, prepare a supported Python first as described in "Choosing an image": BigCloud 21.10, CentOS 7, Kylin V10 SP2/SP3, Oracle Linux 8, RHEL 7/8, Rocky Linux 8, SLES 15 SP7, TencentOS Server 3.1, Ubuntu 20.04.</li>
+<li><strong>Meets the default image (<code>&lt;version&gt;</code> / core 2.21) requirement</strong>, target node can use it directly: Kylin V11 2503, openEuler 22.03/24.03, Oracle Linux 9, RHEL 9/10, Rocky Linux 9, Ubuntu 22.04/24.04.</li>
+<li><strong>Default Python is below 3.9</strong> — install Python 3.9+ as described in "Choosing an image", then use the default image: BigCloud 21.10, CentOS 7, Kylin V10 SP2/SP3, Oracle Linux 8, RHEL 7/8, Rocky Linux 8, SLES 15 SP7, TencentOS Server 3.1, Ubuntu 20.04.</li>
 </ul>
 <p>All Python versions above fall within core 2.16's target-node range. A missing <code>python</code> command does not prevent Ansible use; the selected interpreter is what matters.</p>
 <h2 id="choosing-an-image">Choosing an image<a class="headerlink" href="#choosing-an-image" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Targets already have Python 3.9–3.14: reuse that interpreter when evaluating the modern image. <strong>Python 3.12 is not mandatory.</strong></li>
-<li>RHEL 8 / SLES 15 SP7 / Kylin V10 SP2/SP3 above: prepare an additional supported Python before using the modern image, and set <code>ansible_python_interpreter</code> to its actual path. Keep the system Python.</li>
+<li>Targets already have Python 3.9–3.14: reuse that interpreter with the default image. <strong>Python 3.12 is not mandatory.</strong></li>
+<li>Systems whose default Python is below 3.9 (RHEL 8, Rocky Linux 8, Kylin V10, SLES 15 SP7, ...): install an additional Python 3.9+ and set <code>ansible_python_interpreter</code> to its actual path. Keep the system Python. See "Standalone Python" below; SLES 15 SP7 can also use its own <code>python311</code>.</li>
+<li>RHEL 7 / CentOS 7: the default image cannot manage packages there, because ansible-core 2.17+ runs <code>yum</code> tasks through <code>dnf</code>, which these systems do not have. Only the legacy image can install them, and the cluster cannot be reset, shrunk or upgraded afterwards.</li>
 <li>Prepare the interpreter before Python-dependent prechecks and hooks. Offline installations also need OS- and architecture-matched packages with all dependencies; replacing the control image alone is insufficient.</li>
 </ul>
+<h3 id="standalone-python">Standalone Python<a class="headerlink" href="#standalone-python" title="Permanent link">&para;</a></h3>
+<p><a href="https://github.com/astral-sh/python-build-standalone">python-build-standalone</a> provides relocatable Python builds that run on glibc 2.17+, so one tarball covers all of the systems above and needs no package repository. Kubean's e2e tests use it on RHEL 8, Rocky Linux 8 and Kylin V10.</p>
+<ol>
+<li>Download <code>cpython-&lt;version&gt;+&lt;release&gt;-&lt;arch&gt;-unknown-linux-gnu-install_only_stripped.tar.gz</code> from its <a href="https://github.com/astral-sh/python-build-standalone/releases">releases</a>, where <code>&lt;arch&gt;</code> is <code>x86_64</code> or <code>aarch64</code>. Offline, download it elsewhere and copy it to the nodes.</li>
+<li>
+<p>Extract it on every node:</p>
+<div class="highlight"><pre><span></span><code>mkdir -p /opt/kubean-python
+tar -xzf cpython-*-install_only_stripped.tar.gz -C /opt/kubean-python --strip-components=1
+/opt/kubean-python/bin/python3 -V
+</code></pre></div>
+</li>
+<li>
+<p>Set the interpreter in <code>hosts-conf</code>, for all hosts or per host:</p>
+<div class="highlight"><pre><span></span><code><span class="w">    </span><span class="nt">all</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">vars</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">ansible_python_interpreter</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/opt/kubean-python/bin/python3</span>
+</code></pre></div>
+</li>
+</ol>
+<p>The system packages that only provide bindings for the system Python are handled by the image: package tasks run <code>dnf</code> through the system Python, and the SELinux task falls back to calling <code>libselinux</code> directly. Nothing else needs to be installed on the nodes.</p>
 <h3 id="sles-15-sp7">SLES 15 SP7<a class="headerlink" href="#sles-15-sp7" title="Permanent link">&para;</a></h3>
 <p>SLES 15 SP7 ships Python 3.6 as <code>/usr/bin/python3</code>, so the two image lines need
 different host configuration.</p>
@@ -4950,18 +4991,18 @@ different host configuration.</p>
 </thead>
 <tbody>
 <tr>
-<td><code>&lt;version&gt;</code> (core 2.16)</td>
-<td>system <code>/usr/bin/python3</code> (3.6)</td>
-<td>not needed</td>
-</tr>
-<tr>
-<td><code>&lt;version&gt;-modern</code> (core 2.21)</td>
+<td><code>&lt;version&gt;</code> (core 2.21)</td>
 <td><code>/usr/bin/python3.11</code></td>
 <td><code>ansible_python_interpreter: /usr/bin/python3.11</code></td>
 </tr>
+<tr>
+<td><code>&lt;version&gt;-legacy</code> (core 2.16, install only)</td>
+<td>system <code>/usr/bin/python3</code> (3.6)</td>
+<td>not needed</td>
+</tr>
 </tbody>
 </table>
-<p>For the modern image, install the interpreter before running any playbook, including
+<p>For the default image, install the interpreter before running any playbook, including
 <code>ping.yml</code>. <code>python311</code> comes from the Python 3 module, so the node must be registered
 with <code>SUSEConnect</code>, or the module must be available offline (the <code>Module-Python3</code>
 directory of the Full ISO, or the <code>sles</code> os-pkgs source):</p>
@@ -4973,9 +5014,7 @@ directory of the Full ISO, or the <code>sles</code> os-pkgs source):</p>
 <span class="w">        </span><span class="nt">node1</span><span class="p">:</span>
 <span class="w">          </span><span class="nt">ansible_python_interpreter</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/usr/bin/python3.11</span>
 </code></pre></div>
-<p>The modern image is the recommended choice. Ansible 9 / core 2.16 is EOL and is not
-guaranteed to support every operation in newer Kubespray revisions.</p>
-<p>References: <a href="https://docs.ansible.com/projects/ansible-core/devel/reference_appendices/release_and_maintenance.html#ansible-core-support-matrix">official Ansible support matrix</a>, <a href="https://github.com/kubernetes-sigs/kubespray/blob/b33bb4786450395df3c499faa2b7880d4130c693/requirements.txt">pinned Kubespray requirements</a>.</p>
+<p>References: <a href="https://docs.ansible.com/projects/ansible-core/devel/reference_appendices/release_and_maintenance.html#ansible-core-support-matrix">official Ansible support matrix</a>, <a href="https://github.com/kubernetes-sigs/kubespray/blob/2a28e1d35fd6dc543baacb63276d6685280a4bd0/requirements.txt">pinned Kubespray requirements</a>.</p>
 
 
 
