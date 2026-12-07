@@ -183,7 +183,7 @@ jobs:
         fetch-depth: 0
 
     - name: Install yq tool
-      uses: mikefarah/yq@v4.54.1
+      uses: mikefarah/yq@v4.54.3
 
     - name: Generate Kubean manifest file
       env:
