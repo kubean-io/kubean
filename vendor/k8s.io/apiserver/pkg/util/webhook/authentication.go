@@ -29,9 +29,7 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	utilnet "k8s.io/apimachinery/pkg/util/net"
-	"k8s.io/apiserver/pkg/features"
 	egressselector "k8s.io/apiserver/pkg/server/egressselector"
-	"k8s.io/apiserver/pkg/util/feature"
 	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/clientcmd"
 	clientcmdapi "k8s.io/client-go/tools/clientcmd/api"
@@ -59,9 +57,7 @@ func NewDefaultAuthenticationInfoResolverWrapper(
 				if err != nil {
 					return nil, err
 				}
-				if feature.DefaultFeatureGate.Enabled(features.APIServerTracing) {
-					ret.Wrap(tracing.WrapperFor(tp))
-				}
+				ret.Wrap(tracing.WrapperFor(tp))
 
 				if egressSelector != nil {
 					networkContext := egressselector.ControlPlane.AsNetworkContext()
@@ -84,9 +80,7 @@ func NewDefaultAuthenticationInfoResolverWrapper(
 				if err != nil {
 					return nil, err
 				}
-				if feature.DefaultFeatureGate.Enabled(features.APIServerTracing) {
-					ret.Wrap(tracing.WrapperFor(tp))
-				}
+				ret.Wrap(tracing.WrapperFor(tp))
 
 				if egressSelector != nil {
 					networkContext := egressselector.Cluster.AsNetworkContext()
@@ -179,6 +173,8 @@ func (c *defaultAuthenticationInfoResolver) clientConfig(target string) (*rest.C
 		}
 	}
 
+	ipv6 := strings.Contains(target, "]")
+
 	// If target included the default https port (443), search again without the port
 	if target, port, err := net.SplitHostPort(target); err == nil && port == "443" {
 		// exact match without port
@@ -190,6 +186,9 @@ func (c *defaultAuthenticationInfoResolver) clientConfig(target string) (*rest.C
 		serverSteps := strings.Split(target, ".")
 		for i := 1; i < len(serverSteps); i++ {
 			nickName := "*." + strings.Join(serverSteps[i:], ".")
+			if ipv6 {
+				nickName += "]"
+			}
 			if authConfig, ok := c.kubeconfig.AuthInfos[nickName]; ok {
 				return restConfigFromKubeconfig(authConfig)
 			}
