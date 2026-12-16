@@ -31,10 +31,10 @@ Kubean 是一个<a href="https://cncf.io/">云原生计算基金会(CNCF)全景�
 
 ## :anchor: 功能超赞
 
-- **简单易用**：通过声明式 API 实现 Kubean 和 K8s 集群强劲生命周期管理的部署。
-- **支持离线**：每个版本都会发布离线包（os-pkgs、镜像、二进制包）。你不必担心如何收集所需的资源。
-- **兼容性**：支持多架构交付：AMD、ARM；常见的 Linux 发行版；以及基于鲲鹏构建的麒麟操作系统。
-- **可扩展性**：允许使用原生 Kubespray 自定义集群。
+- **简单易用**：通过声明式 API 简化 Kubean 部署和 Kubernetes 集群生命周期管理。
+- **支持离线**：每个版本都会发布离线资源包（操作系统软件包、容器镜像和二进制文件），可在离线环境中部署。
+- **兼容性**：支持 AMD64 和 ARM64 架构及多种常见 Linux 发行版，也支持鲲鹏平台上的麒麟操作系统。
+- **可扩展性**：无需修改 Kubespray，即可为集群添加自定义操作。
 
 ## :surfing_man: 快速入门
 
@@ -58,7 +58,7 @@ Kubean 是一个<a href="https://cncf.io/">云原生计算基金会(CNCF)全景�
    检查 kubean-operator 状态：
 
    ```shell
-   kubectl get pods -n kubean-system | grep 'kubean'
+   kubectl get pods -n kubean-system
    ```
 
 3. 在线模式部署最小化单节点集群
@@ -86,6 +86,7 @@ Kubean 是一个<a href="https://cncf.io/">云原生计算基金会(CNCF)全景�
 
 | Kubean Version | Kubernetes Version Range | Kubernetes Default Version | kubespray SHA |
 | :-----: | :-----------: | :-----: | :-----: |
+| v0.40.4 | v1.35 ~ v1.37 | v1.36.5 | 2a28e1d |
 | v0.39.5 | v1.35 ~ v1.37 | v1.35.5 | d5190f6 |
 | v0.38.0 | v1.34 ~ v1.36 | v1.35.5 | 990d303 |
 | v0.37.0 | v1.34 ~ v1.36 | v1.35.5 | 7198b21 |

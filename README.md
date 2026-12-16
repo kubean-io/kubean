@@ -31,10 +31,10 @@ Kubean is a <a href="https://cncf.io/">Cloud Native Computing Foundation sandbox
 
 ## :anchor: Awesome features
 
-- **Simplicity:** Deploying of Kubean and powerful lifecycle management of kubernetes cluster implementing by declarative API.
-- **Offline Supported**: Offline packages(os-pkgs, images, binarys) are released with the release. You won't have to worry about how to gather all the resources you need.
-- **Compatibility**: Multi-arch delivery Supporting. Such as AMD, ARM with common Linux distributions. Also include Kunpeng with Kylin.
-- **Expandability**: Allowing custom actions be added to cluster without any changes for Kubespray.
+- **Simplicity:** Declarative APIs simplify Kubean deployment and Kubernetes cluster lifecycle management.
+- **Offline support:** Each release includes offline packages (OS packages, container images, and binaries) for deployment without network access.
+- **Compatibility:** Multi-architecture images support AMD64 and ARM64 across common Linux distributions, including Kylin on Kunpeng systems.
+- **Expandability:** Add custom cluster actions without modifying Kubespray.
 
 ## :surfing_man: Quick start
 
@@ -90,6 +90,7 @@ We created a [scenario](https://killercoda.com/kubean) on [killercoda](https://k
 
 | Kubean Version | Kubernetes Version Range | Kubernetes Default Version | kubespray SHA |
 | :-----: | :-----------: | :-----: | :-----: |
+| v0.40.4 | v1.35 ~ v1.37 | v1.36.5 | 2a28e1d |
 | v0.39.5 | v1.35 ~ v1.37 | v1.35.5 | d5190f6 |
 | v0.38.0 | v1.34 ~ v1.36 | v1.35.5 | 990d303 |
 | v0.37.0 | v1.34 ~ v1.36 | v1.35.5 | 7198b21 |

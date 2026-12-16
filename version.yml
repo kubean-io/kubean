@@ -1,2 +1,2 @@
-kubespray_version: 2a28e1d35fd6dc543baacb63276d6685280a4bd0
+kubespray_version: 9febfa11c5037969625b295daade4bd68adf9d03
 kubernetes_version: 1.36.5
