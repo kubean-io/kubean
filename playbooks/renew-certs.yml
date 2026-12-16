@@ -223,6 +223,8 @@
             cert_v3_ext: |-
               keyUsage = critical, digitalSignature, keyEncipherment
               extendedKeyUsage = {{ item.0.kind | join(',') }}
+              subjectKeyIdentifier = hash
+              authorityKeyIdentifier = keyid,issuer
               {% if item.1.stdout %}
               subjectAltName = {{ item.1.stdout }}
               {% endif %}
