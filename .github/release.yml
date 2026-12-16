@@ -3,7 +3,13 @@ changelog:
   exclude:
     labels:
     - ignore-for-release
+    authors:
+    - github-actions
+    - kubean-robot
   categories:
+  - title: 💥 Breaking Changes
+    labels:
+    - breaking-change
   - title: ✨ New Features
     labels:
     - enhancement
@@ -13,12 +19,16 @@ changelog:
   - title: 📚 Documentation
     labels:
     - documentation
+    - docs
+  - title: 🛠 CI / Build / Test
+    labels:
+    - CI
+    - gitHub actions
+    - testing
+    - linters
   - title: ⬆️ Dependencies
     labels:
     - dependencies
-  - title: 💥 Breaking Changes
-    labels:
-    - breaking-change
   - title: 🔨 Other Changes
     labels:
     - "*"
