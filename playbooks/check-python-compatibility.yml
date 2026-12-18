@@ -1,7 +1,7 @@
 ---
 # On a target Python older than ansible-core supports, every module (ping, setup, ...) dies with an
-# opaque SyntaxError. Read the version of the interpreter Ansible picked and fail with an actionable
-# message instead.
+# opaque SyntaxError. Install a standalone Python where needed, then read the version of the interpreter
+# Ansible picked and fail with an actionable message if it is still too old.
 - name: Check target Python compatibility
   hosts: k8s_cluster,etcd
   gather_facts: false
@@ -14,6 +14,35 @@
       vars:
         _interpreter: "{{ python_probe.ansible_facts.discovered_interpreter_python | default(ansible_python_interpreter) | default('python3') }}"
       block:
+        # raw and script need no Python on the target, and run before any module so that interpreter
+        # discovery (and its fact cache) only ever sees the final interpreter.
+        - name: Check whether the target needs a standalone Python
+          raw: |-
+            if grep -qs ' release 7' /etc/redhat-release; then
+              echo "RHEL/CentOS 7 cannot be managed by this spray-job image: ansible-core runs yum tasks through dnf," \
+                "which EL7 does not have, and Kubernetes rejects its cgroup v1 kernel by default." \
+                "Only the <version>-legacy image can install it." >&2
+              exit 1
+            fi
+            for py in {{ lookup('ansible.builtin.config', 'INTERPRETER_PYTHON_FALLBACK') | join(' ') }}; do
+              command -v "$py" >/dev/null 2>&1 || continue
+              "$py" -c 'import sys; sys.exit(sys.version_info < ({{ target_python_min_version | replace(".", ", ") }}))' && exit 0
+              break
+            done
+            uname -m
+          vars:
+            ansible_become: false  # same user and PATH as interpreter discovery
+          register: target_arch
+          changed_when: false
+
+        - name: Install a standalone Python
+          script:
+            cmd: "install-python-{{ target_arch.stdout | trim }}.sh"
+            executable: /bin/sh
+          when:
+            - ansible_python_interpreter is not defined
+            - target_arch.stdout | trim | length > 0
+
         - name: Run a module with the interpreter Ansible picks
           ansible.builtin.ping:
           register: python_probe
@@ -34,9 +63,9 @@
             msg: >-
               {{ inventory_hostname }}: Python {{ python_version.stdout | trim if python_version.rc == 0 else 'not found' }}
               at {{ _interpreter }}. ansible-core {{ ansible_version.string }} in this spray-job image requires
-              Python {{ target_python_min_version }}+ on the target. Install Python {{ target_python_min_version }}+
-              on the node and set ansible_python_interpreter to it. The "<version>-legacy" image (ansible-core 2.16)
-              can only install a cluster; reset, remove-node and upgrade need this image.
+              Python {{ target_python_min_version }}+ on the target. Point ansible_python_interpreter at Python
+              {{ target_python_min_version }}+, or remove it to let this image install one. The "<version>-legacy" image
+              (ansible-core 2.16) can only install a cluster; reset, remove-node and upgrade need this image.
               See https://kubean-io.github.io/kubean/en/usage/python_compatibility/
           when:
             - python_probe is failed
