@@ -11,7 +11,6 @@ set -o pipefail
 
 source "${REPO_ROOT}"/hack/util.sh
 source "${REPO_ROOT}"/hack/offline-util.sh
-source "${REPO_ROOT}"/hack/target-python.sh
 
 os_compability_e2e(){
     OS_NAME=${1}
@@ -55,8 +54,6 @@ os_compability_e2e(){
       sed -i "s#image:.*#image: ${SPRAY_JOB_LEGACY}#" ${dest_yaml_path}/kubeanClusterOps.yml
     else
       sed -i "s#image:.*#image: ${SPRAY_JOB}#" ${dest_yaml_path}/kubeanClusterOps.yml
-      target_python::install "${ARCH}" "${AMD_ROOT_PASSWORD}" "${vm_ip_addr1}" "${vm_ip_addr2}"
-      target_python::use_in_inventory ${dest_yaml_path}/hosts-conf-cm.yml
     fi
     if [[ "${OFFLINE_FLAG}" == "true" ]] &&  [[ ${OS_NAME} =~ REDHAT.* ]]; then
       if [[ ${OS_NAME} == REDHAT8 ]]; then

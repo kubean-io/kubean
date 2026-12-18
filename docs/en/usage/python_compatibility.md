@@ -20,7 +20,7 @@ The following reflects the current source build configuration. The image reposit
 - The default image follows the pinned Kubespray revision, and so does `latest`. The Helm chart and the operator also default to `<version>`. Use an explicit version or digest in production.
 - **The legacy image can only install a cluster.** It runs the same pinned Kubespray on the EOL Ansible 9 / core 2.16, so reset, remove-node and upgrade cannot work there: reset (also run by remove-node) needs `mount_facts` from core 2.18, and upgrading under the old engine rewrites Calico IPPool field types. Scaling is not verified on it.
 - Kubean v0.40.3 and earlier used a different layout: `<version>` was the core 2.16 image and `<version>-modern` was the core 2.21 image. Those historical tags are not changed.
-- With the default image, `ping.yml` and `precheck.yml` first check the Python interpreter on each target node. If it is older than 3.9 or missing, they stop with a message that points to this page.
+- With the default image, `ping.yml` and `precheck.yml` install Python on target nodes without Python 3.9+ (see "Standalone Python"). If `ansible_python_interpreter` points to an older Python, they stop with a message that points to this page.
 
 Check the version actually shipped in an image: `docker run --rm --entrypoint ansible <image> --version`.
 
@@ -54,66 +54,25 @@ The table below covers every offline OS package (`os-pkgs-*`) currently supporte
 **Quick summary**:
 
 - **Meets the default image (`<version>` / core 2.21) requirement**, target node can use it directly: Kylin V11 2503, openEuler 22.03/24.03, Oracle Linux 9, RHEL 9/10, Rocky Linux 9, Ubuntu 22.04/24.04.
-- **Default Python is below 3.9** — install Python 3.9+ as described in "Choosing an image", then use the default image: BigCloud 21.10, CentOS 7, Kylin V10 SP2/SP3, Oracle Linux 8, RHEL 7/8, Rocky Linux 8, SLES 15 SP7, TencentOS Server 3.1, Ubuntu 20.04.
+- **Default Python is below 3.9** — the default image installs Python on them: BigCloud 21.10, Kylin V10 SP2/SP3, Oracle Linux 8, RHEL 8, Rocky Linux 8, SLES 15 SP7, TencentOS Server 3.1, Ubuntu 20.04.
+- **CentOS 7 / RHEL 7** — legacy image only, see "Choosing an image".
 
 All Python versions above fall within core 2.16's target-node range. A missing `python` command does not prevent Ansible use; the selected interpreter is what matters.
 
 ## Choosing an image
 
 - Targets already have Python 3.9–3.14: reuse that interpreter with the default image. **Python 3.12 is not mandatory.**
-- Systems whose default Python is below 3.9 (RHEL 8, Rocky Linux 8, Kylin V10, SLES 15 SP7, ...): install an additional Python 3.9+ and set `ansible_python_interpreter` to its actual path. Keep the system Python. See "Standalone Python" below; SLES 15 SP7 can also use its own `python311`.
-- RHEL 7 / CentOS 7: the default image cannot manage packages there, because ansible-core 2.17+ runs `yum` tasks through `dnf`, which these systems do not have. Only the legacy image can install them, and the cluster cannot be reset, shrunk or upgraded afterwards.
-- Prepare the interpreter before Python-dependent prechecks and hooks. Offline installations also need OS- and architecture-matched packages with all dependencies; replacing the control image alone is insufficient.
+- Systems whose default Python is below 3.9 (RHEL 8, Rocky Linux 8, Kylin V10, SLES 15 SP7, ...): use the default image and run `ping.yml` or `precheck.yml` first, for example as the first `preHook`. See "Standalone Python".
+- RHEL 7 / CentOS 7: the default image stops on them. ansible-core 2.17+ runs `yum` tasks through `dnf`, which these systems do not have, and Kubernetes 1.35+ rejects their cgroup v1 kernel by default. Only the legacy image can install them, and the cluster cannot be reset, shrunk or upgraded afterwards.
 
 ### Standalone Python
 
-[python-build-standalone](https://github.com/astral-sh/python-build-standalone) provides relocatable Python builds that run on glibc 2.17+, so one tarball covers all of the systems above and needs no package repository. Kubean's e2e tests use it on RHEL 8, Rocky Linux 8 and Kylin V10.
+The default image carries [python-build-standalone](https://github.com/astral-sh/python-build-standalone) 3.12 for `x86_64` and `aarch64`. It runs on glibc 2.17+, so no package repository or download is needed, online or offline.
 
-1. Download `cpython-<version>+<release>-<arch>-unknown-linux-gnu-install_only_stripped.tar.gz` from its [releases](https://github.com/astral-sh/python-build-standalone/releases), where `<arch>` is `x86_64` or `aarch64`. Offline, download it elsewhere and copy it to the nodes.
-2. Extract it on every node:
-
-    ```ShellSession
-    mkdir -p /opt/kubean-python
-    tar -xzf cpython-*-install_only_stripped.tar.gz -C /opt/kubean-python --strip-components=1
-    /opt/kubean-python/bin/python3 -V
-    ```
-
-3. Set the interpreter in `hosts-conf`, for all hosts or per host:
-
-    ```yaml
-        all:
-          vars:
-            ansible_python_interpreter: /opt/kubean-python/bin/python3
-    ```
+- `ping.yml` and `precheck.yml` extract it to `/opt/kubean-python` on nodes where Ansible would not find Python 3.9+. Run one of them before other playbooks, because Ansible caches the interpreter it finds.
+- Ansible tries `/opt/kubean-python/bin/python3` first, so `ansible_python_interpreter` is not needed.
+- Hosts with `ansible_python_interpreter` set are left as they are, for example `/usr/bin/python3.11` from the SLES `python311` package. The playbooks stop if that interpreter is older than 3.9.
 
 The system packages that only provide bindings for the system Python are handled by the image: package tasks run `dnf` through the system Python, and the SELinux task falls back to calling `libselinux` directly. Nothing else needs to be installed on the nodes.
-
-### SLES 15 SP7
-
-SLES 15 SP7 ships Python 3.6 as `/usr/bin/python3`, so the two image lines need
-different host configuration.
-
-| Image line | Interpreter used | `hosts-conf` entry |
-| --- | --- | --- |
-| `<version>` (core 2.21) | `/usr/bin/python3.11` | `ansible_python_interpreter: /usr/bin/python3.11` |
-| `<version>-legacy` (core 2.16, install only) | system `/usr/bin/python3` (3.6) | not needed |
-
-For the default image, install the interpreter before running any playbook, including
-`ping.yml`. `python311` comes from the Python 3 module, so the node must be registered
-with `SUSEConnect`, or the module must be available offline (the `Module-Python3`
-directory of the Full ISO, or the `sles` os-pkgs source):
-
-```ShellSession
-zypper install python311
-```
-
-Then set the interpreter per host:
-
-```yaml
-    all:
-      hosts:
-        node1:
-          ansible_python_interpreter: /usr/bin/python3.11
-```
 
 References: [official Ansible support matrix](https://docs.ansible.com/projects/ansible-core/devel/reference_appendices/release_and_maintenance.html#ansible-core-support-matrix), [pinned Kubespray requirements](https://github.com/kubernetes-sigs/kubespray/blob/2a28e1d35fd6dc543baacb63276d6685280a4bd0/requirements.txt).
