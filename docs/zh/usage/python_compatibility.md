@@ -20,7 +20,7 @@
 - 默认镜像跟随锁定的 Kubespray，`latest` 同样指向它；Helm chart 和 operator 的默认值也是 `<version>`。生产环境请选择明确版本或 digest。
 - **legacy 镜像只能安装集群。** 它在已 EOL 的 Ansible 9 / core 2.16 上运行同一份锁定的 Kubespray，因此卸载、移除节点、升级都无法完成：卸载（移除节点也会执行）依赖 core 2.18 才有的 `mount_facts`，旧引擎下升级会改写 Calico IPPool 字段类型。扩容未经验证。
 - Kubean v0.40.3 及更早版本采用另一套布局：`<version>` 为 core 2.16 镜像，`<version>-modern` 为 core 2.21 镜像。这些历史 tag 保持不变。
-- 使用默认镜像时，`ping.yml` 和 `precheck.yml` 会先检查各目标节点的 Python 解释器；版本低于 3.9 或找不到解释器时直接终止，并提示参考本页。
+- 使用默认镜像时，`ping.yml` 和 `precheck.yml` 会先为没有 Python 3.9+ 的目标节点安装独立 Python（见「独立 Python」），再检查 Ansible 选中的解释器；仍低于 3.9 时直接终止，并提示参考本页。
 
 自查镜像内实际版本：`docker run --rm --entrypoint ansible <image> --version`。
 
@@ -54,64 +54,26 @@
 **结论速查**：
 
 - **满足默认镜像（`<version>` / core 2.21）要求**，目标节点可直接使用：Kylin V11 2503、openEuler 22.03/24.03、Oracle Linux 9、RHEL 9/10、Rocky Linux 9、Ubuntu 22.04/24.04。
-- **默认 Python 低于 3.9**，请按「如何选择」一节安装 Python 3.9+ 后使用默认镜像：BigCloud 21.10、CentOS 7、Kylin V10 SP2/SP3、Oracle Linux 8、RHEL 7/8、Rocky Linux 8、SLES 15 SP7、TencentOS Server 3.1、Ubuntu 20.04。
+- **默认 Python 低于 3.9**，默认镜像会为其自动安装独立 Python：BigCloud 21.10、Kylin V10 SP2/SP3、Oracle Linux 8、RHEL 8、Rocky Linux 8、SLES 15 SP7、TencentOS Server 3.1、Ubuntu 20.04。
+- **CentOS 7 / RHEL 7**：只能使用 legacy 镜像，见「如何选择」。
 
 上述所有 Python 版本均在 core 2.16 的目标端支持范围内。`python` 命令缺失不代表无法使用 Ansible；关键是实际选中的解释器。
 
 ## 如何选择
 
 - 目标节点已有 Python 3.9–3.14：可复用该解释器使用默认镜像，**不必强制安装 Python 3.12**。
-- 默认 Python 低于 3.9 的系统（RHEL 8、Rocky Linux 8、Kylin V10、SLES 15 SP7 等）：额外安装 Python 3.9+，并通过 `ansible_python_interpreter` 指定实际路径；保留系统 Python。见下文「独立 Python」，SLES 15 SP7 也可用系统自带的 `python311`。
-- RHEL 7 / CentOS 7：默认镜像无法管理其软件包，因为 ansible-core 2.17+ 通过 `dnf` 执行 `yum` 任务，而这些系统没有 `dnf`。只能用 legacy 镜像安装，之后无法卸载、缩容或升级。
-- 新 Python 必须在执行依赖 Python 的预检查及 hooks 前准备好。离线环境还需提供匹配系统和架构的软件包及完整依赖；不能只更换控制端镜像。
+- 默认 Python 低于 3.9 的系统（RHEL 8、Rocky Linux 8、Kylin V10、SLES 15 SP7 等）：使用默认镜像，并先执行 `ping.yml` 或 `precheck.yml`（例如作为第一个 `preHook`）。无需修改 `hosts-conf`；保留系统 Python。
+- RHEL 7 / CentOS 7：默认镜像会直接终止，原因有二：ansible-core 2.17+ 通过 `dnf` 执行 `yum` 任务，而这些系统没有 `dnf`；Kubernetes 1.35+ 默认拒绝其 cgroup v1 内核。只能用 legacy 镜像安装，之后无法卸载、缩容或升级。
 
 ### 独立 Python
 
-[python-build-standalone](https://github.com/astral-sh/python-build-standalone) 提供可随意放置的 Python 构建，可在 glibc 2.17+ 上运行，同一个压缩包即可覆盖上述系统，且不依赖软件源。Kubean 的 e2e 在 RHEL 8、Rocky Linux 8 和 Kylin V10 上使用它。
+默认镜像内置 `x86_64` 和 `aarch64` 两个架构的 [python-build-standalone](https://github.com/astral-sh/python-build-standalone) 3.12。它可在 glibc 2.17+ 上运行，不依赖软件源，也无需下载，在线与离线行为一致。
 
-1. 从其 [releases](https://github.com/astral-sh/python-build-standalone/releases) 下载 `cpython-<version>+<release>-<arch>-unknown-linux-gnu-install_only_stripped.tar.gz`，`<arch>` 为 `x86_64` 或 `aarch64`。离线环境可在其他机器下载后拷贝到节点。
-2. 在每个节点上解压：
-
-    ```ShellSession
-    mkdir -p /opt/kubean-python
-    tar -xzf cpython-*-install_only_stripped.tar.gz -C /opt/kubean-python --strip-components=1
-    /opt/kubean-python/bin/python3 -V
-    ```
-
-3. 在 `hosts-conf` 中为所有主机或单个主机指定解释器：
-
-    ```yaml
-        all:
-          vars:
-            ansible_python_interpreter: /opt/kubean-python/bin/python3
-    ```
+- 对 Ansible 找不到 Python 3.9+ 的节点，`ping.yml` 和 `precheck.yml` 会将其解压到 `/opt/kubean-python`；其他节点不受影响。
+- 镜像把 `/opt/kubean-python/bin/python3` 放在 Ansible 解释器发现列表的首位，无需设置 `ansible_python_interpreter` 即会被选中。
+- 请在其他 playbook 之前执行 `ping.yml` 或 `precheck.yml`：Ansible 发现的解释器会在本次任务内被缓存。
+- 若为主机设置了 `ansible_python_interpreter`，该主机跳过安装并使用指定的解释器，例如 SLES 自带 `python311` 包提供的 `/usr/bin/python3.11`。
 
 只为系统 Python 提供绑定的系统包由镜像处理：软件包任务会通过系统 Python 调用 `dnf`，SELinux 任务会回退为直接调用 `libselinux`。节点上无需再安装其他内容。
-
-### SLES 15 SP7
-
-SLES 15 SP7 的 `/usr/bin/python3` 是 Python 3.6，因此两条镜像线所需的主机配置不同。
-
-| 镜像线 | 实际使用的解释器 | `hosts-conf` 配置 |
-| --- | --- | --- |
-| `<version>`（core 2.21） | `/usr/bin/python3.11` | `ansible_python_interpreter: /usr/bin/python3.11` |
-| `<version>-legacy`（core 2.16，仅安装） | 系统自带 `/usr/bin/python3`（3.6） | 不需要 |
-
-使用默认镜像时，需在执行任何 playbook（包括 `ping.yml`）之前先装好解释器。
-`python311` 来自 Python 3 模块，节点需先通过 `SUSEConnect` 注册，或以离线方式提供该模块
-（Full ISO 的 `Module-Python3` 目录，或 `sles` os-pkgs 源）：
-
-```ShellSession
-zypper install python311
-```
-
-然后在对应主机上指定解释器：
-
-```yaml
-    all:
-      hosts:
-        node1:
-          ansible_python_interpreter: /usr/bin/python3.11
-```
 
 依据：[Ansible 官方支持矩阵](https://docs.ansible.com/projects/ansible-core/devel/reference_appendices/release_and_maintenance.html#ansible-core-support-matrix)、[当前锁定的 Kubespray requirements](https://github.com/kubernetes-sigs/kubespray/blob/2a28e1d35fd6dc543baacb63276d6685280a4bd0/requirements.txt)。

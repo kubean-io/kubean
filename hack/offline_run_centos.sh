@@ -9,7 +9,6 @@ set -o pipefail
 
 source "${REPO_ROOT}"/hack/util.sh
 source "${REPO_ROOT}"/hack/offline-util.sh
-source "${REPO_ROOT}"/hack/target-python.sh
 
 ############### Base case
 export OS_NAME="ROCKY8"
@@ -26,7 +25,6 @@ util::vm_name_ip_init_offline_by_os ${OS_NAME}
 sed -i "s/ip:/ip: ${vm_ip_addr1}/" ${REPO_ROOT}/test/kubean_functions_e2e/e2e-install-cluster/hosts-conf-cm.yml
 sed -i "s/ansible_host:/ansible_host: ${vm_ip_addr1}/" ${REPO_ROOT}/test/kubean_functions_e2e/e2e-install-cluster/hosts-conf-cm.yml
 sed -i "s/root_password/${AMD_ROOT_PASSWORD}/g"  ${REPO_ROOT}/test/kubean_functions_e2e/e2e-install-cluster/hosts-conf-cm.yml
-target_python::use_in_inventory ${REPO_ROOT}/test/kubean_functions_e2e/e2e-install-cluster/hosts-conf-cm.yml
 # kubeanClusterOps.yml sed
 sed -i "s#image:#image: ${SPRAY_JOB}#" ${REPO_ROOT}/test/kubean_functions_e2e/e2e-install-cluster/kubeanClusterOps.yml
 sed -i "s#e2e-cluster1-install#${CLUSTER_OPERATION_NAME1}#" ${REPO_ROOT}/test/kubean_functions_e2e/e2e-install-cluster/kubeanClusterOps.yml
@@ -42,8 +40,6 @@ SNAPSHOT_NAME="os-installed"
 util::restore_vsphere_vm_snapshot ${VSPHERE_HOST} ${VSPHERE_PASSWD} ${VSPHERE_USER} "${SNAPSHOT_NAME}" "${vm_name1}"
 sleep 20
 util::wait_ip_reachable "${vm_ip_addr1}" 10
-# Rocky 8 ships Python 3.6; the default spray-job image needs 3.9+ on the nodes.
-target_python::install "${ARCH}" "${AMD_ROOT_PASSWORD}" "${vm_ip_addr1}"
 echo "GINKGO VERSISON:"
 ginkgo version
 ginkgo -v -race --fail-fast ./test/kubean_deploy_e2e/  -- --kubeconfig="${KUBECONFIG_FILE}"
