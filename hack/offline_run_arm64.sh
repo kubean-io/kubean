@@ -44,6 +44,8 @@ sed -i "s#registry_host_key#${registry_addr_arm64}#g"    ${REPO_ROOT}/test/kubea
 sed -i "s#{{ files_repo }}/centos#{{ files_repo }}/kylin#" ${REPO_ROOT}/test/kubean_os_compatibility_e2e/e2e-install-cluster/vars-conf-cm.yml
 # Kubernetes 1.35 rejects cgroup v1 by default, while the Kylin V10 test VMs still use cgroup v1.
 sed -i "/kube_version:/a\    kubelet_fail_cgroup_v1: false" ${REPO_ROOT}/test/kubean_os_compatibility_e2e/e2e-install-cluster/vars-conf-cm.yml
+# Kylin V10 lacks faccessat2. Use the bundled fallback until the default runc includes the fix for opencontainers/runc#5635.
+sed -i '/kube_version:/a\    runc_version: "1.4.3"' "${REPO_ROOT}/test/kubean_os_compatibility_e2e/e2e-install-cluster/vars-conf-cm.yml"
 echo ${vm_name1}
 echo ${vm_name2}
 util::init_kylin_vm ${template_name1} ${vm_name1} ${ARM64_SERVER_IP} ${ARM64_SERVER_PASSWORD}
