@@ -15,7 +15,7 @@
   tasks:
     - name: Option containerd_mirror must not be empty
       assert:
-        that: containerd_mirror is defined and containerd_mirror
+        that: containerd_mirror | default({}) | length > 0
 
     - name: Fetch containerd config toml
       ansible.builtin.slurp:
@@ -24,7 +24,7 @@
 
     - name: Parse containerd config toml
       set_fact:
-        containerd_config: "{{ containerd_config_file['content'] | b64decode | sivel.toiletwater.from_toml }}"
+        containerd_config: "{{ containerd_config_file['content'] | b64decode | from_toml }}"
 
     - name: Detect if mirror is already defined
       set_fact:
@@ -53,7 +53,7 @@
       copy:
         dest: "{{ containerd_config_path }}"
         mode: "0644"
-        content: "{{ containerd_config | sivel.toiletwater.to_toml }}"
+        content: "{{ containerd_config | to_toml }}"
         backup: true
       become: true
 

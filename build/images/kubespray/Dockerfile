@@ -31,7 +31,7 @@ RUN \
   && sed -i 's/minimal_ansible_version: .*/minimal_ansible_version: 2.16.4/;s/maximal_ansible_version: .*/maximal_ansible_version: 2.17.0/' playbooks/ansible_version.yml; \
   fi
 
-# toml 供 spray-job 的 sivel.toiletwater 使用；因运行期会移除 pip，必须在此一并装好。
+# toml 供 playbooks/filter_plugins/toml_filters.py 使用；因运行期会移除 pip，必须在此一并装好。
 RUN python3 -m pip install --no-cache-dir --disable-pip-version-check --break-system-packages -U pip \
   && python3 -m pip install --no-cache-dir --disable-pip-version-check --break-system-packages -r requirements.txt toml
 

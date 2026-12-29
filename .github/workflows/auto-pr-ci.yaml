@@ -84,16 +84,15 @@ jobs:
         version: v2.11.4
         args: --timeout=10m
 
-    - name: install ansible requirements
-      run: |
-        python3 -m pip install --upgrade pip
-        pip install ansible-core
-        ansible-galaxy collection install ansible.posix
-
-    - name: ansible-lint
-      uses: ansible/ansible-lint@v25.12.2
+    - uses: actions/setup-python@v7.1.0
       with:
-        args: "playbooks/"
+        python-version: '3.12'
+
+    # ansible 包自带 ansible.posix 等 collection，无需访问 Galaxy；大版本与默认镜像的 Kubespray 保持一致。
+    - name: ansible-lint
+      run: |
+        python3 -m pip install --quiet 'ansible>=14,<15' ansible-lint==25.12.2
+        ansible-lint --offline playbooks/
 
     - name: Run Trivy vulnerability scanner in fs mode
       uses: aquasecurity/trivy-action@v0.36.0
@@ -131,7 +130,7 @@ jobs:
 
     - name: workflow test
       run: |
-        python3 -m pip install --quiet pyyaml
+        python3 -m pip install --quiet pyyaml toml
         python3 -m unittest discover -s test/workflows -v
 
   build-push-for-e2e:

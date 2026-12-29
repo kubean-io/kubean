@@ -7,9 +7,6 @@ WORKDIR /kubespray
 
 COPY playbooks/ /kubespray/
 
-# Add extra collections needed for the playbooks (python deps are preinstalled in the base image)
-RUN ansible-galaxy collection install sivel.toiletwater
-
 # 内置独立 Python，供 Python 低于 3.9 的目标节点使用
 COPY build/images/spray-job/bundle-python.sh /tmp/
 ARG PBS_URL
